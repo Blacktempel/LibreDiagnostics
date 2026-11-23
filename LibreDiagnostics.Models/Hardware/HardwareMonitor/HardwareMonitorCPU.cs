@@ -10,7 +10,6 @@
 using BlackSharp.Core.Extensions;
 using LibreDiagnostics.Models.Configuration;
 using LibreDiagnostics.Models.Enums;
-using LibreDiagnostics.Models.Globals;
 using LibreDiagnostics.Models.Hardware.Metrics;
 using LibreHardwareMonitor.Hardware;
 using System.Text.RegularExpressions;
@@ -26,10 +25,7 @@ namespace LibreDiagnostics.Models.Hardware.HardwareMonitor
         {
             Initialize(board);
 
-            Global.SettingsChanged += OnSettingsChanged;
-
-            //Initial call to apply settings
-            OnSettingsChanged(this, new(Global.Settings));
+            InitializeSettings(HardwareMonitorType.CPU);
         }
 
         #endregion
@@ -180,28 +176,27 @@ namespace LibreDiagnostics.Models.Hardware.HardwareMonitor
             HardwareMetrics.AddRange(sensorList);
         }
 
-        void OnSettingsChanged(object sender, SettingsChangedEventArgs e)
+        #endregion
+
+        #region Protected
+
+        protected override void ApplySettings(Settings settings)
         {
-            if (e.NewSettings == null)
-            {
-                return;
-            }
+            ShowName = settings.GetHardwareConfigOptionValue<bool>(HardwareMonitorType.CPU, HardwareConfigOption.HardwareNames);
 
-            ShowName = e.NewSettings.GetHardwareConfigOptionValue<bool>(HardwareMonitorType.CPU, HardwareConfigOption.HardwareNames);
-
-            SharedMethods.SetRoundAll     (this, HardwareMonitorType.CPU, e.NewSettings);
-            SharedMethods.SetUseFahrenheit(this, HardwareMonitorType.CPU, e.NewSettings);
-            SharedMethods.SetTempAlert    (this, HardwareMonitorType.CPU, e.NewSettings);
+            SharedMethods.SetRoundAll     (this, HardwareMonitorType.CPU, settings);
+            SharedMethods.SetUseFahrenheit(this, HardwareMonitorType.CPU, settings);
+            SharedMethods.SetTempAlert    (this, HardwareMonitorType.CPU, settings);
 
             var clocks = HardwareMetrics.Where(hm => hm.HardwareMetricKey == HardwareMetricKey.CPUClock).ToList();
 
             //Enable CPUClock
-            if (e.NewSettings.IsConfigEnabled(HardwareMonitorType.CPU, HardwareMetricKey.CPUClock))
+            if (settings.IsConfigEnabled(HardwareMonitorType.CPU, HardwareMetricKey.CPUClock))
             {
                 if (clocks.Count > 0)
                 {
                     //Enable all
-                    if (e.NewSettings.GetHardwareConfigOptionValue<bool>(HardwareMonitorType.CPU, HardwareConfigOption.AllCoreClocks))
+                    if (settings.GetHardwareConfigOptionValue<bool>(HardwareMonitorType.CPU, HardwareConfigOption.AllCoreClocks))
                     {
                         clocks.ForEach(hm => hm.Enabled = true);
                     }
@@ -230,35 +225,35 @@ namespace LibreDiagnostics.Models.Hardware.HardwareMonitor
 
             //Set CPUVoltage
             var voltages = HardwareMetrics.Where(hm => hm.HardwareMetricKey == HardwareMetricKey.CPUVoltage).ToList();
-            bool voltagesEnabled = e.NewSettings.IsConfigEnabled(HardwareMonitorType.CPU, HardwareMetricKey.CPUVoltage);
+            bool voltagesEnabled = settings.IsConfigEnabled(HardwareMonitorType.CPU, HardwareMetricKey.CPUVoltage);
             voltages.ForEach(hm => hm.Enabled = voltagesEnabled);
 
             //Set CPUTemp
             var temps = HardwareMetrics.Where(hm => hm.HardwareMetricKey == HardwareMetricKey.CPUTemp).ToList();
-            bool tempsEnabled = e.NewSettings.IsConfigEnabled(HardwareMonitorType.CPU, HardwareMetricKey.CPUTemp);
+            bool tempsEnabled = settings.IsConfigEnabled(HardwareMonitorType.CPU, HardwareMetricKey.CPUTemp);
             temps.ForEach(hm => hm.Enabled = tempsEnabled);
 
             //Set CPUFan
             var fans = HardwareMetrics.Where(hm => hm.HardwareMetricKey == HardwareMetricKey.CPUFan).ToList();
-            bool fansEnabled = e.NewSettings.IsConfigEnabled(HardwareMonitorType.CPU, HardwareMetricKey.CPUFan);
+            bool fansEnabled = settings.IsConfigEnabled(HardwareMonitorType.CPU, HardwareMetricKey.CPUFan);
             fans.ForEach(hm => hm.Enabled = fansEnabled);
 
             //Set CPULoad
             var loads = HardwareMetrics.Where(hm => hm.HardwareMetricKey == HardwareMetricKey.CPULoad).ToList();
-            bool loadsEnabled = e.NewSettings.IsConfigEnabled(HardwareMonitorType.CPU, HardwareMetricKey.CPULoad);
+            bool loadsEnabled = settings.IsConfigEnabled(HardwareMonitorType.CPU, HardwareMetricKey.CPULoad);
             loads.ForEach(hm => hm.Enabled = loadsEnabled);
 
             if (loadsEnabled)
             {
                 //Set CPUCoreLoad
                 var coreLoads = HardwareMetrics.Where(hm => hm.HardwareMetricKey == HardwareMetricKey.CPUCoreLoad).ToList();
-                bool coreLoadsEnabled = e.NewSettings.IsConfigEnabled(HardwareMonitorType.CPU, HardwareMetricKey.CPUCoreLoad);
+                bool coreLoadsEnabled = settings.IsConfigEnabled(HardwareMonitorType.CPU, HardwareMetricKey.CPUCoreLoad);
                 coreLoads.ForEach(hm => hm.Enabled = coreLoadsEnabled);
             }
 
             //Set CPUPower
             var power = HardwareMetrics.Find(hm => hm.HardwareMetricKey == HardwareMetricKey.CPUPower);
-            power?.Enabled = e.NewSettings.IsConfigEnabled(HardwareMonitorType.CPU, HardwareMetricKey.CPUPower);
+            power?.Enabled = settings.IsConfigEnabled(HardwareMonitorType.CPU, HardwareMetricKey.CPUPower);
         }
 
         #endregion

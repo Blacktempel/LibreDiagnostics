@@ -9,7 +9,6 @@
 
 using LibreDiagnostics.Models.Configuration;
 using LibreDiagnostics.Models.Enums;
-using LibreDiagnostics.Models.Globals;
 using LibreDiagnostics.Models.Hardware.Metrics;
 using LibreHardwareMonitor.Hardware;
 
@@ -24,10 +23,7 @@ namespace LibreDiagnostics.Models.Hardware.HardwareMonitor
         {
             Initialize();
 
-            Global.SettingsChanged += OnSettingsChanged;
-
-            //Initial call to apply settings
-            OnSettingsChanged(this, new(Global.Settings));
+            InitializeSettings(HardwareMonitorType.GPU);
         }
 
         #endregion
@@ -156,54 +152,53 @@ namespace LibreDiagnostics.Models.Hardware.HardwareMonitor
             HardwareMetrics.AddRange(sensorList);
         }
 
-        void OnSettingsChanged(object sender, SettingsChangedEventArgs e)
+        #endregion
+
+        #region Protected
+
+        protected override void ApplySettings(Settings settings)
         {
-            if (e.NewSettings == null)
-            {
-                return;
-            }
+            ShowName = settings.GetHardwareConfigOptionValue<bool>(HardwareMonitorType.GPU, HardwareConfigOption.HardwareNames);
 
-            ShowName = e.NewSettings.GetHardwareConfigOptionValue<bool>(HardwareMonitorType.GPU, HardwareConfigOption.HardwareNames);
-
-            SharedMethods.SetRoundAll     (this, HardwareMonitorType.GPU, e.NewSettings);
-            SharedMethods.SetUseFahrenheit(this, HardwareMonitorType.GPU, e.NewSettings);
-            SharedMethods.SetTempAlert    (this, HardwareMonitorType.GPU, e.NewSettings);
+            SharedMethods.SetRoundAll     (this, HardwareMonitorType.GPU, settings);
+            SharedMethods.SetUseFahrenheit(this, HardwareMonitorType.GPU, settings);
+            SharedMethods.SetTempAlert    (this, HardwareMonitorType.GPU, settings);
 
             //Set CoreClock
             var clock = HardwareMetrics.Find(hm => hm.HardwareMetricKey == HardwareMetricKey.GPUCoreClock);
-            clock?.Enabled = e.NewSettings.IsConfigEnabled(HardwareMonitorType.GPU, HardwareMetricKey.GPUCoreClock);
+            clock?.Enabled = settings.IsConfigEnabled(HardwareMonitorType.GPU, HardwareMetricKey.GPUCoreClock);
 
             //Set VRAMClock
             var vramClock = HardwareMetrics.Find(hm => hm.HardwareMetricKey == HardwareMetricKey.GPUVRAMClock);
-            vramClock?.Enabled = e.NewSettings.IsConfigEnabled(HardwareMonitorType.GPU, HardwareMetricKey.GPUVRAMClock);
+            vramClock?.Enabled = settings.IsConfigEnabled(HardwareMonitorType.GPU, HardwareMetricKey.GPUVRAMClock);
 
             //Set CoreLoad
             var coreLoad = HardwareMetrics.Find(hm => hm.HardwareMetricKey == HardwareMetricKey.GPUCoreLoad);
-            coreLoad?.Enabled = e.NewSettings.IsConfigEnabled(HardwareMonitorType.GPU, HardwareMetricKey.GPUCoreLoad);
+            coreLoad?.Enabled = settings.IsConfigEnabled(HardwareMonitorType.GPU, HardwareMetricKey.GPUCoreLoad);
 
             //Set VRAMLoad
             var vramLoad = HardwareMetrics.Find(hm => hm.HardwareMetricKey == HardwareMetricKey.GPUVRAMLoad);
-            vramLoad?.Enabled = e.NewSettings.IsConfigEnabled(HardwareMonitorType.GPU, HardwareMetricKey.GPUVRAMLoad);
+            vramLoad?.Enabled = settings.IsConfigEnabled(HardwareMonitorType.GPU, HardwareMetricKey.GPUVRAMLoad);
 
             //Set Voltage
             var voltage = HardwareMetrics.Find(hm => hm.HardwareMetricKey == HardwareMetricKey.GPUVoltage);
-            voltage?.Enabled = e.NewSettings.IsConfigEnabled(HardwareMonitorType.GPU, HardwareMetricKey.GPUVoltage);
+            voltage?.Enabled = settings.IsConfigEnabled(HardwareMonitorType.GPU, HardwareMetricKey.GPUVoltage);
 
             //Set Temp
             var temp = HardwareMetrics.Find(hm => hm.HardwareMetricKey == HardwareMetricKey.GPUTemp);
-            temp?.Enabled = e.NewSettings.IsConfigEnabled(HardwareMonitorType.GPU, HardwareMetricKey.GPUTemp);
+            temp?.Enabled = settings.IsConfigEnabled(HardwareMonitorType.GPU, HardwareMetricKey.GPUTemp);
 
             //Set Hotspot
             var hotspot = HardwareMetrics.Find(hm => hm.HardwareMetricKey == HardwareMetricKey.GPUHotspot);
-            hotspot?.Enabled = e.NewSettings.IsConfigEnabled(HardwareMonitorType.GPU, HardwareMetricKey.GPUHotspot);
+            hotspot?.Enabled = settings.IsConfigEnabled(HardwareMonitorType.GPU, HardwareMetricKey.GPUHotspot);
 
             //Set Fan
             var fan = HardwareMetrics.Find(hm => hm.HardwareMetricKey == HardwareMetricKey.GPUFan);
-            fan?.Enabled = e.NewSettings.IsConfigEnabled(HardwareMonitorType.GPU, HardwareMetricKey.GPUFan);
+            fan?.Enabled = settings.IsConfigEnabled(HardwareMonitorType.GPU, HardwareMetricKey.GPUFan);
 
             //Set Power
             var power = HardwareMetrics.Find(hm => hm.HardwareMetricKey == HardwareMetricKey.GPUPower);
-            power?.Enabled = e.NewSettings.IsConfigEnabled(HardwareMonitorType.GPU, HardwareMetricKey.GPUPower);
+            power?.Enabled = settings.IsConfigEnabled(HardwareMonitorType.GPU, HardwareMetricKey.GPUPower);
         }
 
         #endregion

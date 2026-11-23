@@ -9,7 +9,6 @@
 
 using LibreDiagnostics.Models.Configuration;
 using LibreDiagnostics.Models.Enums;
-using LibreDiagnostics.Models.Globals;
 using LibreDiagnostics.Models.Hardware.Metrics;
 using LibreHardwareMonitor.Hardware;
 
@@ -24,10 +23,7 @@ namespace LibreDiagnostics.Models.Hardware.HardwareMonitor
         {
             Initialize();
 
-            Global.SettingsChanged += OnSettingsChanged;
-
-            //Initial call to apply settings
-            OnSettingsChanged(this, new(Global.Settings));
+            InitializeSettings(HardwareMonitorType.PowerMonitor);
         }
 
         #endregion
@@ -125,45 +121,44 @@ namespace LibreDiagnostics.Models.Hardware.HardwareMonitor
             HardwareMetrics.AddRange(sensorList);
         }
 
-        void OnSettingsChanged(object sender, SettingsChangedEventArgs e)
+        #endregion
+
+        #region Protected
+
+        protected override void ApplySettings(Settings settings)
         {
-            if (e.NewSettings == null)
-            {
-                return;
-            }
+            ShowName = settings.GetHardwareConfigOptionValue<bool>(HardwareMonitorType.PowerMonitor, HardwareConfigOption.HardwareNames);
 
-            ShowName = e.NewSettings.GetHardwareConfigOptionValue<bool>(HardwareMonitorType.PowerMonitor, HardwareConfigOption.HardwareNames);
-
-            SharedMethods.SetRoundAll     (this, HardwareMonitorType.PowerMonitor, e.NewSettings);
-            SharedMethods.SetUseFahrenheit(this, HardwareMonitorType.PowerMonitor, e.NewSettings);
-            SharedMethods.SetTempAlert    (this, HardwareMonitorType.PowerMonitor, e.NewSettings);
+            SharedMethods.SetRoundAll     (this, HardwareMonitorType.PowerMonitor, settings);
+            SharedMethods.SetUseFahrenheit(this, HardwareMonitorType.PowerMonitor, settings);
+            SharedMethods.SetTempAlert    (this, HardwareMonitorType.PowerMonitor, settings);
 
             //Set PowerMonitorTemp
             var temps = HardwareMetrics.Where(hm => hm.HardwareMetricKey == HardwareMetricKey.PowerMonitorTemp).ToList();
-            bool tempsEnabled = e.NewSettings.IsConfigEnabled(HardwareMonitorType.PowerMonitor, HardwareMetricKey.PowerMonitorTemp);
+            bool tempsEnabled = settings.IsConfigEnabled(HardwareMonitorType.PowerMonitor, HardwareMetricKey.PowerMonitorTemp);
             temps.ForEach(hm => hm.Enabled = tempsEnabled);
 
             //Set PowerMonitorPinVoltage
             var pinVoltages = HardwareMetrics.Where(hm => hm.HardwareMetricKey == HardwareMetricKey.PowerMonitorPinVoltage).ToList();
-            bool pinVoltagesEnabled = e.NewSettings.IsConfigEnabled(HardwareMonitorType.PowerMonitor, HardwareMetricKey.PowerMonitorPinVoltage);
+            bool pinVoltagesEnabled = settings.IsConfigEnabled(HardwareMonitorType.PowerMonitor, HardwareMetricKey.PowerMonitorPinVoltage);
             pinVoltages.ForEach(hm => hm.Enabled = pinVoltagesEnabled);
 
             //Set PowerMonitorTotalCurrent
             var totalCurrent = HardwareMetrics.Find(hm => hm.HardwareMetricKey == HardwareMetricKey.PowerMonitorTotalCurrent);
-            totalCurrent?.Enabled = e.NewSettings.IsConfigEnabled(HardwareMonitorType.PowerMonitor, HardwareMetricKey.PowerMonitorTotalCurrent);
+            totalCurrent?.Enabled = settings.IsConfigEnabled(HardwareMonitorType.PowerMonitor, HardwareMetricKey.PowerMonitorTotalCurrent);
 
             //Set PowerMonitorPinCurrent
             var pinCurrents = HardwareMetrics.Where(hm => hm.HardwareMetricKey == HardwareMetricKey.PowerMonitorPinCurrent).ToList();
-            bool pinCurrentsEnabled = e.NewSettings.IsConfigEnabled(HardwareMonitorType.PowerMonitor, HardwareMetricKey.PowerMonitorPinCurrent);
+            bool pinCurrentsEnabled = settings.IsConfigEnabled(HardwareMonitorType.PowerMonitor, HardwareMetricKey.PowerMonitorPinCurrent);
             pinCurrents.ForEach(hm => hm.Enabled = pinCurrentsEnabled);
 
             //Set PowerMonitorTotalCurrent
             var power = HardwareMetrics.Find(hm => hm.HardwareMetricKey == HardwareMetricKey.PowerMonitorPower);
-            power?.Enabled = e.NewSettings.IsConfigEnabled(HardwareMonitorType.PowerMonitor, HardwareMetricKey.PowerMonitorPower);
+            power?.Enabled = settings.IsConfigEnabled(HardwareMonitorType.PowerMonitor, HardwareMetricKey.PowerMonitorPower);
 
             //Set PowerMonitorFan
             var fan = HardwareMetrics.Find(hm => hm.HardwareMetricKey == HardwareMetricKey.PowerMonitorFan);
-            fan?.Enabled = e.NewSettings.IsConfigEnabled(HardwareMonitorType.PowerMonitor, HardwareMetricKey.PowerMonitorFan);
+            fan?.Enabled = settings.IsConfigEnabled(HardwareMonitorType.PowerMonitor, HardwareMetricKey.PowerMonitorFan);
         }
 
         #endregion

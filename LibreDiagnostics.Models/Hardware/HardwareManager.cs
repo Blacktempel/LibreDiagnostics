@@ -52,6 +52,7 @@ namespace LibreDiagnostics.Models.Hardware
         IHardware _Board;
 
         object _HardwarePanelsLock = new();
+        readonly SynchronizationContext _SynchronizationContext = SynchronizationContext.Current;
 
         DateTime _LastLogWrite = DateTime.MinValue;
         TimeSpan _LogInterval = TimeSpan.FromSeconds(30);
@@ -131,10 +132,27 @@ namespace LibreDiagnostics.Models.Hardware
 
         public void Dispose()
         {
-            if (!_Disposed)
+            using (var guard = new LockGuard(_HardwarePanelsLock))
             {
-                _Computer.Close();
+                if (_Disposed)
+                {
+                    return;
+                }
+
+                _Disposed = true;
+                Global.SettingsChanged -= OnSettingsChanged;
+
+                if (_Computer != null)
+                {
+                    _Computer.HardwareAdded   -= OnNetworkChanged;
+                    _Computer.HardwareRemoved -= OnNetworkChanged;
+                }
+
+                HardwarePanels?.ForEach(DisposeMonitors);
             }
+
+            _Computer?.Close();
+            GC.SuppressFinalize(this);
         }
 
         /// <summary>
@@ -241,7 +259,12 @@ namespace LibreDiagnostics.Models.Hardware
                             }
                             else //Remove panel
                             {
-                                HardwarePanels.Remove(hp => hp.HardwareMonitorType == cfg.HardwareMonitorType);
+                                var panel = HardwarePanels.FirstOrDefault(hp => hp.HardwareMonitorType == cfg.HardwareMonitorType);
+                                if (panel != null)
+                                {
+                                    DisposeMonitors(panel);
+                                    HardwarePanels.Remove(panel);
+                                }
                             }
                         }
                     });
@@ -293,7 +316,14 @@ namespace LibreDiagnostics.Models.Hardware
                         case HardwareMonitorType.Network:
                             if (_Computer.IsNetworkEnabled != cfg.Enabled)
                             {
+                                _Computer.HardwareAdded   -= OnNetworkChanged;
+                                _Computer.HardwareRemoved -= OnNetworkChanged;
+
                                 _Computer.IsNetworkEnabled = cfg.Enabled;
+
+                                _Computer.HardwareAdded   += OnNetworkChanged;
+                                _Computer.HardwareRemoved += OnNetworkChanged;
+
                                 addOrRemoveConfig(cfg);
                             }
                             break;
@@ -349,14 +379,17 @@ namespace LibreDiagnostics.Models.Hardware
 
                 UpdateBoard();
 
-                var panels = e.NewSettings.HardwareMonitorConfigs
-                                .Where(hmc => hmc.Enabled)
-                                .OrderBy(hmc => hmc.Order)
-                                .Select(CreatePanel)
-                                .ToList();
-
                 using (var guard = new LockGuard(_HardwarePanelsLock))
                 {
+                    _Computer.HardwareAdded   += OnNetworkChanged;
+                    _Computer.HardwareRemoved += OnNetworkChanged;
+
+                    var panels = e.NewSettings.HardwareMonitorConfigs
+                                    .Where(hmc => hmc.Enabled)
+                                    .OrderBy(hmc => hmc.Order)
+                                    .Select(CreatePanel)
+                                    .ToList();
+
                     HardwarePanels = new ObservableCollectionEx<HardwarePanel>(panels);
                 }
 
@@ -411,15 +444,6 @@ namespace LibreDiagnostics.Models.Hardware
                         panel.Hardware[i].Order = i;
                     }
                 }
-
-                foreach (var monitor in panel.Hardware)
-                {
-                    var matching = cfg.HardwareOC?.FirstOrDefault(hc => hc.ID == monitor.ID);
-                    if (matching != null)
-                    {
-                        monitor.Enabled = matching.Enabled;
-                    }
-                }
             }
         }
 
@@ -471,27 +495,62 @@ namespace LibreDiagnostics.Models.Hardware
             OnHardwareChanged(HardwareMonitorType.Storage);
         }
 
+        void OnNetworkChanged(IHardware hardware)
+        {
+            if (hardware.HardwareType != HardwareType.Network)
+            {
+                return;
+            }
+
+            if (_SynchronizationContext != null)
+            {
+                _SynchronizationContext.Post(_ => OnHardwareChanged(HardwareMonitorType.Network), null);
+            }
+            else
+            {
+                OnHardwareChanged(HardwareMonitorType.Network);
+            }
+        }
+
         void OnHardwareChanged(HardwareMonitorType hardwareMonitorType)
         {
-            var cfg = Global.Settings.HardwareMonitorConfigs.Find(hmc => hmc.HardwareMonitorType == hardwareMonitorType);
-
-            if (cfg != null && HardwarePanels != null)
+            using (var guard = new LockGuard(_HardwarePanelsLock))
             {
-                using (var guard = new LockGuard(_HardwarePanelsLock))
+                if (_Disposed || HardwarePanels == null)
                 {
-                    //Create temporary list to avoid multiple notifications and possible UI duplication of a panel
-                    //Notify events are not required for temp list
-                    var tempList = new ObservableCollectionEx<HardwarePanel>(HardwarePanels) { AreNotifyEventsEnabled = false };
-
-                    //Remove old panel
-                    tempList.Remove(hp => hp.HardwareMonitorType == cfg.HardwareMonitorType);
-
-                    //Add new panel with updated hardware list
-                    tempList.TryInsert(cfg.Order, CreatePanel(cfg));
-
-                    //Assign updated list back to property
-                    HardwarePanels = new(tempList);
+                    return;
                 }
+
+                // Check if the panel is enabled in settings and exists in the current list of panels.
+                var cfg = Global.Settings.HardwareMonitorConfigs.Find(hmc => hmc.HardwareMonitorType == hardwareMonitorType);
+
+                // Find the index of the panel corresponding to the hardware monitor type.
+                var index = HardwarePanels.FindIndex(hp => hp.HardwareMonitorType == hardwareMonitorType);
+
+                if (cfg?.Enabled != true || index < 0)
+                {
+                    return;
+                }
+
+                // Replace the panel in a temporary list to publish the change as a single notification.
+                var tempList = new ObservableCollectionEx<HardwarePanel>(HardwarePanels) { AreNotifyEventsEnabled = false };
+                tempList[index] = CreatePanel(cfg);
+
+                DisposeMonitors(HardwarePanels[index]);
+                HardwarePanels = new(tempList);
+            }
+        }
+
+        static void DisposeMonitors(HardwarePanel panel)
+        {
+            if (panel == null)
+            {
+                return;
+            }
+
+            foreach (var monitor in panel.Hardware.OfType<IDisposable>())
+            {
+                monitor.Dispose();
             }
         }
 

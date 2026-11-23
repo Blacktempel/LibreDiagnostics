@@ -17,7 +17,6 @@ using LibreDiagnostics.Models.Configuration;
 using LibreDiagnostics.Models.Converter;
 using LibreDiagnostics.Models.Enums;
 using LibreDiagnostics.Models.Events;
-using LibreDiagnostics.Models.Globals;
 using LibreDiagnostics.Models.Hardware.Metrics;
 using LibreDiagnostics.Models.Interfaces;
 using LibreHardwareMonitor.Hardware;
@@ -39,10 +38,7 @@ namespace LibreDiagnostics.Models.Hardware.HardwareMonitor
 
             Initialize();
 
-            Global.SettingsChanged += OnSettingsChanged;
-
-            //Initial call to apply settings
-            OnSettingsChanged(this, new(Global.Settings));
+            InitializeSettings(HardwareMonitorType.Storage);
         }
 
         #endregion
@@ -141,6 +137,68 @@ namespace LibreDiagnostics.Models.Hardware.HardwareMonitor
         protected override void OnRequestHardwareDetails()
         {
             EventDistributor.ShowDriveDetails(Hardware as StorageDeviceLHM);
+        }
+
+        protected override void ApplySettings(Settings settings)
+        {
+            ShowName = settings.GetHardwareConfigOptionValue<bool>(HardwareMonitorType.Storage, HardwareConfigOption.HardwareNames);
+
+            SharedMethods.SetRoundAll     (this, HardwareMonitorType.Storage, settings);
+            SharedMethods.SetUseFahrenheit(this, HardwareMonitorType.Storage, settings);
+            SharedMethods.SetTempAlert    (this, HardwareMonitorType.Storage, settings);
+
+            SharedMethods.SetDataRateUnit(this, HardwareMonitorType.Storage, settings, HardwareMetrics.FirstOrDefault(m => m.HardwareMetricKey == HardwareMetricKey.DriveRead ) as MetricBase, DataUnit.Byte);
+            SharedMethods.SetDataRateUnit(this, HardwareMonitorType.Storage, settings, HardwareMetrics.FirstOrDefault(m => m.HardwareMetricKey == HardwareMetricKey.DriveWrite) as MetricBase, DataUnit.Byte);
+
+            short usedSpaceAlert = settings.GetHardwareConfigOptionValue<short>(HardwareMonitorType.Storage, HardwareConfigOption.UsedSpaceAlert);
+
+            HardwareMetrics.ForEach(hm =>
+            {
+                if (hm is MetricBase mb
+                 && mb.HardwareMetricKey == HardwareMetricKey.DriveLoad)
+                {
+                    mb.AlertValue = usedSpaceAlert;
+                }
+            });
+
+            bool forceDriveWakeup = settings.GetHardwareConfigOptionValue<bool>(HardwareMonitorType.Storage, HardwareConfigOption.ForceDriveWakeup);
+            (Hardware as StorageDeviceLHM).ForceWakeup = forceDriveWakeup;
+
+            //Set Load Bar layout
+            bool loadBarEnabled = settings.IsConfigEnabled(HardwareMonitorType.Storage, HardwareMetricKey.DriveLoadBar);
+            if (loadBarEnabled && ShouldLoadBarBeEnabled)
+            {
+                DriveLayout = DriveLayout.LoadBarStacked;
+            }
+            else
+            {
+                DriveLayout = DriveLayout.NoLoadBar;
+            }
+
+            //Set DriveLoad
+            var load = HardwareMetrics.Find(hm => hm.HardwareMetricKey == HardwareMetricKey.DriveLoad);
+            load?.Enabled = settings.IsConfigEnabled(HardwareMonitorType.Storage, HardwareMetricKey.DriveLoad);
+
+            //Set DriveUsed
+            var used = HardwareMetrics.Find(hm => hm.HardwareMetricKey == HardwareMetricKey.DriveUsed);
+            used?.Enabled = settings.IsConfigEnabled(HardwareMonitorType.Storage, HardwareMetricKey.DriveUsed);
+
+            //Set DriveFree
+            var free = HardwareMetrics.Find(hm => hm.HardwareMetricKey == HardwareMetricKey.DriveFree);
+            free?.Enabled = settings.IsConfigEnabled(HardwareMonitorType.Storage, HardwareMetricKey.DriveFree);
+
+            //Set DriveRead
+            var read = HardwareMetrics.Find(hm => hm.HardwareMetricKey == HardwareMetricKey.DriveRead);
+            read?.Enabled = settings.IsConfigEnabled(HardwareMonitorType.Storage, HardwareMetricKey.DriveRead);
+
+            //Set DriveWrite
+            var write = HardwareMetrics.Find(hm => hm.HardwareMetricKey == HardwareMetricKey.DriveWrite);
+            write?.Enabled = settings.IsConfigEnabled(HardwareMonitorType.Storage, HardwareMetricKey.DriveWrite);
+
+            //Set DriveTemp
+            var temps = HardwareMetrics.Where(hm => hm.HardwareMetricKey == HardwareMetricKey.DriveTemp).ToList();
+            bool tempsEnabled = settings.IsConfigEnabled(HardwareMonitorType.Storage, HardwareMetricKey.DriveTemp);
+            temps.ForEach(t => t.Enabled = tempsEnabled);
         }
 
         #endregion
@@ -255,73 +313,6 @@ namespace LibreDiagnostics.Models.Hardware.HardwareMonitor
                 //Add Load Bar
                 DriveLayout = DriveLayout.LoadBarStacked;
             }
-        }
-
-        void OnSettingsChanged(object sender, SettingsChangedEventArgs e)
-        {
-            if (e.NewSettings == null)
-            {
-                return;
-            }
-
-            ShowName = e.NewSettings.GetHardwareConfigOptionValue<bool>(HardwareMonitorType.Storage, HardwareConfigOption.HardwareNames);
-
-            SharedMethods.SetRoundAll     (this, HardwareMonitorType.Storage, e.NewSettings);
-            SharedMethods.SetUseFahrenheit(this, HardwareMonitorType.Storage, e.NewSettings);
-            SharedMethods.SetTempAlert    (this, HardwareMonitorType.Storage, e.NewSettings);
-
-            SharedMethods.SetDataRateUnit(this, HardwareMonitorType.Storage, e.NewSettings, HardwareMetrics.FirstOrDefault(m => m.HardwareMetricKey == HardwareMetricKey.DriveRead ) as MetricBase, DataUnit.Byte);
-            SharedMethods.SetDataRateUnit(this, HardwareMonitorType.Storage, e.NewSettings, HardwareMetrics.FirstOrDefault(m => m.HardwareMetricKey == HardwareMetricKey.DriveWrite) as MetricBase, DataUnit.Byte);
-
-            short usedSpaceAlert = e.NewSettings.GetHardwareConfigOptionValue<short>(HardwareMonitorType.Storage, HardwareConfigOption.UsedSpaceAlert);
-
-            HardwareMetrics.ForEach(hm =>
-            {
-                if (hm is MetricBase mb
-                 && mb.HardwareMetricKey == HardwareMetricKey.DriveLoad)
-                {
-                    mb.AlertValue = usedSpaceAlert;
-                }
-            });
-
-            bool forceDriveWakeup = e.NewSettings.GetHardwareConfigOptionValue<bool>(HardwareMonitorType.Storage, HardwareConfigOption.ForceDriveWakeup);
-            (Hardware as StorageDeviceLHM).ForceWakeup = forceDriveWakeup;
-
-            //Set Load Bar layout
-            bool loadBarEnabled = e.NewSettings.IsConfigEnabled(HardwareMonitorType.Storage, HardwareMetricKey.DriveLoadBar);
-            if (loadBarEnabled && ShouldLoadBarBeEnabled)
-            {
-                DriveLayout = DriveLayout.LoadBarStacked;
-            }
-            else
-            {
-                DriveLayout = DriveLayout.NoLoadBar;
-            }
-
-            //Set DriveLoad
-            var load = HardwareMetrics.Find(hm => hm.HardwareMetricKey == HardwareMetricKey.DriveLoad);
-            load?.Enabled = e.NewSettings.IsConfigEnabled(HardwareMonitorType.Storage, HardwareMetricKey.DriveLoad);
-
-            //Set DriveUsed
-            var used = HardwareMetrics.Find(hm => hm.HardwareMetricKey == HardwareMetricKey.DriveUsed);
-            used?.Enabled = e.NewSettings.IsConfigEnabled(HardwareMonitorType.Storage, HardwareMetricKey.DriveUsed);
-
-            //Set DriveFree
-            var free = HardwareMetrics.Find(hm => hm.HardwareMetricKey == HardwareMetricKey.DriveFree);
-            free?.Enabled = e.NewSettings.IsConfigEnabled(HardwareMonitorType.Storage, HardwareMetricKey.DriveFree);
-
-            //Set DriveRead
-            var read = HardwareMetrics.Find(hm => hm.HardwareMetricKey == HardwareMetricKey.DriveRead);
-            read?.Enabled = e.NewSettings.IsConfigEnabled(HardwareMonitorType.Storage, HardwareMetricKey.DriveRead);
-
-            //Set DriveWrite
-            var write = HardwareMetrics.Find(hm => hm.HardwareMetricKey == HardwareMetricKey.DriveWrite);
-            write?.Enabled = e.NewSettings.IsConfigEnabled(HardwareMonitorType.Storage, HardwareMetricKey.DriveWrite);
-
-            //Set DriveTemp
-            var temps = HardwareMetrics.Where(hm => hm.HardwareMetricKey == HardwareMetricKey.DriveTemp).ToList();
-            bool tempsEnabled = e.NewSettings.IsConfigEnabled(HardwareMonitorType.Storage, HardwareMetricKey.DriveTemp);
-            temps.ForEach(t => t.Enabled = tempsEnabled);
         }
 
         #endregion

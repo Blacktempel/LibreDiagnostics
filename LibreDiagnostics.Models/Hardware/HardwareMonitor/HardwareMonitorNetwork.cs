@@ -10,7 +10,6 @@
 using BlackSharp.Core.Converters.Enums;
 using LibreDiagnostics.Models.Configuration;
 using LibreDiagnostics.Models.Enums;
-using LibreDiagnostics.Models.Globals;
 using LibreDiagnostics.Models.Hardware.Metrics;
 using LibreDiagnostics.Models.Helper;
 using LibreHardwareMonitor.Hardware;
@@ -26,10 +25,7 @@ namespace LibreDiagnostics.Models.Hardware.HardwareMonitor
         {
             Initialize();
 
-            Global.SettingsChanged += OnSettingsChanged;
-
-            //Initial call to apply settings
-            OnSettingsChanged(this, new(Global.Settings));
+            InitializeSettings(HardwareMonitorType.Network);
         }
 
         #endregion
@@ -48,6 +44,54 @@ namespace LibreDiagnostics.Models.Hardware.HardwareMonitor
         {
             get { return _UploadSpeedMetric; }
             set { SetField(ref _UploadSpeedMetric, value); }
+        }
+
+        #endregion
+
+        #region Protected
+
+        protected override bool PassesFilter(Settings settings)
+        {
+            if (!settings.GetHardwareConfigOptionValue<bool>(HardwareMonitorType.Network, HardwareConfigOption.FilterNetworkAdapters))
+            {
+                return true;
+            }
+
+            var visibleIdentifiers = NetworkAdapterFilter.GetVisibleAdapterIdentifiers();
+            return visibleIdentifiers?.Contains(ID) ?? Enabled;
+        }
+
+        protected override void ApplySettings(Settings settings)
+        {
+            ShowName = settings.GetHardwareConfigOptionValue<bool>(HardwareMonitorType.Network, HardwareConfigOption.HardwareNames);
+
+            bool roundAll = settings.GetHardwareConfigOptionValue<bool>(HardwareMonitorType.Network, HardwareConfigOption.RoundAll);
+            HardwareMetrics.ForEach(hm => (hm as MetricBase)?.Round = roundAll);
+
+            long downloadThreshold = settings.GetHardwareConfigOptionValue<long>(HardwareMonitorType.Network, HardwareConfigOption.BandwidthInAlert );
+            long uploadThreshold   = settings.GetHardwareConfigOptionValue<long>(HardwareMonitorType.Network, HardwareConfigOption.BandwidthOutAlert);
+
+            DownloadSpeedMetric?.AlertValue = downloadThreshold;
+            UploadSpeedMetric  ?.AlertValue = uploadThreshold;
+
+            SharedMethods.SetDataRateUnit(this, HardwareMonitorType.Network, settings, DownloadSpeedMetric, DataUnit.Byte);
+            SharedMethods.SetDataRateUnit(this, HardwareMonitorType.Network, settings, UploadSpeedMetric  , DataUnit.Byte);
+
+            //Set download
+            var download = HardwareMetrics.Find(hm => hm.HardwareMetricKey == HardwareMetricKey.NetworkIn);
+            download?.Enabled = settings.IsConfigEnabled(HardwareMonitorType.Network, HardwareMetricKey.NetworkIn);
+
+            //Set upload
+            var upload = HardwareMetrics.Find(hm => hm.HardwareMetricKey == HardwareMetricKey.NetworkOut);
+            upload?.Enabled = settings.IsConfigEnabled(HardwareMonitorType.Network, HardwareMetricKey.NetworkOut);
+
+            //Set IP
+            var ip = HardwareMetrics.Find(hm => hm.HardwareMetricKey == HardwareMetricKey.NetworkIP);
+            ip?.Enabled = settings.IsConfigEnabled(HardwareMonitorType.Network, HardwareMetricKey.NetworkIP);
+
+            //Set External IP
+            //var extIp = HardwareMetrics.Find(hm => hm.HardwareMetricKey == HardwareMetricKey.NetworkExtIP);
+            //extIp?.Enabled = settings.IsConfigEnabled(HardwareMonitorType.Network, HardwareMetricKey.NetworkExtIP);
         }
 
         #endregion
@@ -98,58 +142,6 @@ namespace LibreDiagnostics.Models.Hardware.HardwareMonitor
 
             HardwareMetrics.Clear();
             HardwareMetrics.AddRange(hardwareMetricList);
-        }
-
-        void OnSettingsChanged(object sender, SettingsChangedEventArgs e)
-        {
-            if (e.NewSettings == null)
-            {
-                return;
-            }
-
-            bool filterAdapters = e.NewSettings.GetHardwareConfigOptionValue<bool>(HardwareMonitorType.Network, HardwareConfigOption.FilterNetworkAdapters);
-            if (filterAdapters)
-            {
-                var visibleIdentifiers = NetworkAdapterFilter.GetVisibleAdapterIdentifiers();
-                if (visibleIdentifiers != null)
-                {
-                    Enabled = visibleIdentifiers.Contains(ID);
-                }
-            }
-            else
-            {
-                Enabled = true;
-            }
-
-            ShowName = e.NewSettings.GetHardwareConfigOptionValue<bool>(HardwareMonitorType.Network, HardwareConfigOption.HardwareNames);
-
-            bool roundAll = e.NewSettings.GetHardwareConfigOptionValue<bool>(HardwareMonitorType.Network, HardwareConfigOption.RoundAll);
-            HardwareMetrics.ForEach(hm => (hm as MetricBase)?.Round = roundAll);
-
-            long downloadThreshold = e.NewSettings.GetHardwareConfigOptionValue<long>(HardwareMonitorType.Network, HardwareConfigOption.BandwidthInAlert );
-            long uploadThreshold   = e.NewSettings.GetHardwareConfigOptionValue<long>(HardwareMonitorType.Network, HardwareConfigOption.BandwidthOutAlert);
-
-            DownloadSpeedMetric?.AlertValue = downloadThreshold;
-            UploadSpeedMetric  ?.AlertValue = uploadThreshold;
-
-            SharedMethods.SetDataRateUnit(this, HardwareMonitorType.Network, e.NewSettings, DownloadSpeedMetric, DataUnit.Byte);
-            SharedMethods.SetDataRateUnit(this, HardwareMonitorType.Network, e.NewSettings, UploadSpeedMetric  , DataUnit.Byte);
-
-            //Set download
-            var download = HardwareMetrics.Find(hm => hm.HardwareMetricKey == HardwareMetricKey.NetworkIn);
-            download?.Enabled = e.NewSettings.IsConfigEnabled(HardwareMonitorType.Network, HardwareMetricKey.NetworkIn);
-
-            //Set upload
-            var upload = HardwareMetrics.Find(hm => hm.HardwareMetricKey == HardwareMetricKey.NetworkOut);
-            upload?.Enabled = e.NewSettings.IsConfigEnabled(HardwareMonitorType.Network, HardwareMetricKey.NetworkOut);
-
-            //Set IP
-            var ip = HardwareMetrics.Find(hm => hm.HardwareMetricKey == HardwareMetricKey.NetworkIP);
-            ip?.Enabled = e.NewSettings.IsConfigEnabled(HardwareMonitorType.Network, HardwareMetricKey.NetworkIP);
-
-            //Set External IP
-            //var extIp = HardwareMetrics.Find(hm => hm.HardwareMetricKey == HardwareMetricKey.NetworkExtIP);
-            //extIp?.Enabled = e.NewSettings.IsConfigEnabled(HardwareMonitorType.Network, HardwareMetricKey.NetworkExtIP);
         }
 
         #endregion

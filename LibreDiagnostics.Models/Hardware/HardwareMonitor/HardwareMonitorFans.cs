@@ -9,7 +9,6 @@
 
 using LibreDiagnostics.Models.Configuration;
 using LibreDiagnostics.Models.Enums;
-using LibreDiagnostics.Models.Globals;
 using LibreDiagnostics.Models.Hardware.Metrics;
 using LibreHardwareMonitor.Hardware;
 
@@ -24,10 +23,7 @@ namespace LibreDiagnostics.Models.Hardware.HardwareMonitor
         {
             Initialize();
 
-            Global.SettingsChanged += OnSettingsChanged;
-
-            //Initial call to apply settings
-            OnSettingsChanged(this, new(Global.Settings));
+            InitializeSettings(HardwareMonitorType.Fan);
         }
 
         #endregion
@@ -78,22 +74,21 @@ namespace LibreDiagnostics.Models.Hardware.HardwareMonitor
             HardwareMetrics.AddRange(sensorList);
         }
 
-        void OnSettingsChanged(object sender, SettingsChangedEventArgs e)
-        {
-            if (e.NewSettings == null)
-            {
-                return;
-            }
+        #endregion
 
-            ShowName = e.NewSettings.GetHardwareConfigOptionValue<bool>(HardwareMonitorType.Fan, HardwareConfigOption.HardwareNames);
+        #region Protected
+
+        protected override void ApplySettings(Settings settings)
+        {
+            ShowName = settings.GetHardwareConfigOptionValue<bool>(HardwareMonitorType.Fan, HardwareConfigOption.HardwareNames);
 
             //Set FanSpeed
             var speeds = HardwareMetrics.Where(hm => hm.HardwareMetricKey == HardwareMetricKey.FanSpeed).ToList();
-            _IsFanSpeedEnabled = e.NewSettings.IsConfigEnabled(HardwareMonitorType.Fan, HardwareMetricKey.FanSpeed);
+            _IsFanSpeedEnabled = settings.IsConfigEnabled(HardwareMonitorType.Fan, HardwareMetricKey.FanSpeed);
             speeds.ForEach(s => s.Enabled = _IsFanSpeedEnabled);
 
             //Set InactiveFans
-            _AreInactiveFansEnabled = e.NewSettings.GetHardwareConfigOptionValue<bool>(HardwareMonitorType.Fan, HardwareConfigOption.ShowInactiveFans);
+            _AreInactiveFansEnabled = settings.GetHardwareConfigOptionValue<bool>(HardwareMonitorType.Fan, HardwareConfigOption.ShowInactiveFans);
         }
 
         #endregion

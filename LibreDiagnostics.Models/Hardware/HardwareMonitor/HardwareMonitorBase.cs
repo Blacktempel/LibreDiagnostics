@@ -11,12 +11,14 @@ using BlackSharp.Core.Collections;
 using BlackSharp.MVVM.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using LibreDiagnostics.Models.Configuration;
+using LibreDiagnostics.Models.Enums;
+using LibreDiagnostics.Models.Globals;
 using LibreDiagnostics.Models.Interfaces;
 using System.Windows.Input;
 
 namespace LibreDiagnostics.Models.Hardware.HardwareMonitor
 {
-    public class HardwareMonitorBase : ViewModelBase, IHardwareMonitor
+    public class HardwareMonitorBase : ViewModelBase, IHardwareMonitor, IDisposable
     {
         #region Constructor
 
@@ -32,10 +34,57 @@ namespace LibreDiagnostics.Models.Hardware.HardwareMonitor
 
         #endregion
 
+        #region Fields
+
+        HardwareMonitorType _HardwareMonitorType;
+
+        #endregion
+
+        #region Public
+
+        public void Dispose()
+        {
+            Global.SettingsChanged -= OnSettingsChanged;
+        }
+
+        #endregion
+
         #region Protected
+
+        protected void InitializeSettings(HardwareMonitorType hardwareMonitorType)
+        {
+            _HardwareMonitorType = hardwareMonitorType;
+
+            Global.SettingsChanged += OnSettingsChanged;
+            OnSettingsChanged(this, new(Global.Settings));
+        }
+
+        protected virtual bool PassesFilter(Settings settings) => true;
+
+        protected virtual void ApplySettings(Settings settings)
+        {
+        }
 
         protected virtual void OnRequestHardwareDetails()
         {
+        }
+
+        #endregion
+
+        #region Private
+
+        void OnSettingsChanged(object sender, SettingsChangedEventArgs e)
+        {
+            if (e.NewSettings == null)
+            {
+                return;
+            }
+
+            var monitorConfig = e.NewSettings.HardwareMonitorConfigs.Find(hmc => hmc.HardwareMonitorType == _HardwareMonitorType);
+            var hardwareConfig = monitorConfig?.HardwareConfig?.FirstOrDefault(hc => hc.ID == ID);
+            Enabled = (hardwareConfig?.Enabled ?? true) && PassesFilter(e.NewSettings);
+
+            ApplySettings(e.NewSettings);
         }
 
         #endregion

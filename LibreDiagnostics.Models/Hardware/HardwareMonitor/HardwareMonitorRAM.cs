@@ -11,7 +11,6 @@ using LibreDiagnostics.Models.Configuration;
 using LibreDiagnostics.Models.Converter;
 using LibreDiagnostics.Models.Enums;
 using LibreDiagnostics.Models.Events;
-using LibreDiagnostics.Models.Globals;
 using LibreDiagnostics.Models.Hardware.Metrics;
 using LibreHardwareMonitor.Hardware;
 
@@ -26,10 +25,7 @@ namespace LibreDiagnostics.Models.Hardware.HardwareMonitor
         {
             Initialize(board);
 
-            Global.SettingsChanged += OnSettingsChanged;
-
-            //Initial call to apply settings
-            OnSettingsChanged(this, new(Global.Settings));
+            InitializeSettings(HardwareMonitorType.RAM);
         }
 
         #endregion
@@ -39,6 +35,39 @@ namespace LibreDiagnostics.Models.Hardware.HardwareMonitor
         protected override void OnRequestHardwareDetails()
         {
             EventDistributor.ShowRAMDetails(Hardware);
+        }
+
+        protected override void ApplySettings(Settings settings)
+        {
+            ShowName = settings.GetHardwareConfigOptionValue<bool>(HardwareMonitorType.RAM, HardwareConfigOption.HardwareNames);
+
+            SharedMethods.SetRoundAll     (this, HardwareMonitorType.RAM, settings);
+            SharedMethods.SetUseFahrenheit(this, HardwareMonitorType.RAM, settings);
+            SharedMethods.SetTempAlert    (this, HardwareMonitorType.RAM, settings);
+
+            //Set Clock
+            var clock = HardwareMetrics.Find(hm => hm.HardwareMetricKey == HardwareMetricKey.RAMClock);
+            clock?.Enabled = settings.IsConfigEnabled(HardwareMonitorType.RAM, HardwareMetricKey.RAMClock);
+
+            //Set Voltage
+            var voltage = HardwareMetrics.Find(hm => hm.HardwareMetricKey == HardwareMetricKey.RAMVoltage);
+            voltage?.Enabled = settings.IsConfigEnabled(HardwareMonitorType.RAM, HardwareMetricKey.RAMVoltage);
+
+            //Set Load
+            var load = HardwareMetrics.Find(hm => hm.HardwareMetricKey == HardwareMetricKey.RAMLoad);
+            load?.Enabled = settings.IsConfigEnabled(HardwareMonitorType.RAM, HardwareMetricKey.RAMLoad);
+
+            //Set Used
+            var used = HardwareMetrics.Find(hm => hm.HardwareMetricKey == HardwareMetricKey.RAMUsed);
+            used?.Enabled = settings.IsConfigEnabled(HardwareMonitorType.RAM, HardwareMetricKey.RAMUsed);
+
+            //Set Free
+            var free = HardwareMetrics.Find(hm => hm.HardwareMetricKey == HardwareMetricKey.RAMFree);
+            free?.Enabled = settings.IsConfigEnabled(HardwareMonitorType.RAM, HardwareMetricKey.RAMFree);
+
+            //Set Temp
+            var temp = HardwareMetrics.Find(hm => hm.HardwareMetricKey == HardwareMetricKey.RAMTemp);
+            temp?.Enabled = settings.IsConfigEnabled(HardwareMonitorType.RAM, HardwareMetricKey.RAMTemp);
         }
 
         #endregion
@@ -131,44 +160,6 @@ namespace LibreDiagnostics.Models.Hardware.HardwareMonitor
 
             HardwareMetrics.Clear();
             HardwareMetrics.AddRange(sensorList);
-        }
-
-        void OnSettingsChanged(object sender, SettingsChangedEventArgs e)
-        {
-            if (e.NewSettings == null)
-            {
-                return;
-            }
-
-            ShowName = e.NewSettings.GetHardwareConfigOptionValue<bool>(HardwareMonitorType.RAM, HardwareConfigOption.HardwareNames);
-
-            SharedMethods.SetRoundAll     (this, HardwareMonitorType.RAM, e.NewSettings);
-            SharedMethods.SetUseFahrenheit(this, HardwareMonitorType.RAM, e.NewSettings);
-            SharedMethods.SetTempAlert    (this, HardwareMonitorType.RAM, e.NewSettings);
-
-            //Set Clock
-            var clock = HardwareMetrics.Find(hm => hm.HardwareMetricKey == HardwareMetricKey.RAMClock);
-            clock?.Enabled = e.NewSettings.IsConfigEnabled(HardwareMonitorType.RAM, HardwareMetricKey.RAMClock);
-
-            //Set Voltage
-            var voltage = HardwareMetrics.Find(hm => hm.HardwareMetricKey == HardwareMetricKey.RAMVoltage);
-            voltage?.Enabled = e.NewSettings.IsConfigEnabled(HardwareMonitorType.RAM, HardwareMetricKey.RAMVoltage);
-
-            //Set Load
-            var load = HardwareMetrics.Find(hm => hm.HardwareMetricKey == HardwareMetricKey.RAMLoad);
-            load?.Enabled = e.NewSettings.IsConfigEnabled(HardwareMonitorType.RAM, HardwareMetricKey.RAMLoad);
-
-            //Set Used
-            var used = HardwareMetrics.Find(hm => hm.HardwareMetricKey == HardwareMetricKey.RAMUsed);
-            used?.Enabled = e.NewSettings.IsConfigEnabled(HardwareMonitorType.RAM, HardwareMetricKey.RAMUsed);
-
-            //Set Free
-            var free = HardwareMetrics.Find(hm => hm.HardwareMetricKey == HardwareMetricKey.RAMFree);
-            free?.Enabled = e.NewSettings.IsConfigEnabled(HardwareMonitorType.RAM, HardwareMetricKey.RAMFree);
-
-            //Set Temp
-            var temp = HardwareMetrics.Find(hm => hm.HardwareMetricKey == HardwareMetricKey.RAMTemp);
-            temp?.Enabled = e.NewSettings.IsConfigEnabled(HardwareMonitorType.RAM, HardwareMetricKey.RAMTemp);
         }
 
         #endregion
