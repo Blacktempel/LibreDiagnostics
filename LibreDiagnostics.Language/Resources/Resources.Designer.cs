@@ -2032,6 +2032,51 @@ namespace LibreDiagnostics.Language.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Startup priority.
+        /// </summary>
+        public static string SettingsStartupTaskPriority {
+            get {
+                return ResourceManager.GetString("SettingsStartupTaskPriority", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to High.
+        /// </summary>
+        public static string SettingsStartupTaskPriorityHigh {
+            get {
+                return ResourceManager.GetString("SettingsStartupTaskPriorityHigh", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Low.
+        /// </summary>
+        public static string SettingsStartupTaskPriorityLow {
+            get {
+                return ResourceManager.GetString("SettingsStartupTaskPriorityLow", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Normal.
+        /// </summary>
+        public static string SettingsStartupTaskPriorityNormal {
+            get {
+                return ResourceManager.GetString("SettingsStartupTaskPriorityNormal", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to CPU priority the next time LibreDiagnostics starts through the Windows startup task.
+        /// </summary>
+        public static string SettingsStartupTaskPriorityTooltip {
+            get {
+                return ResourceManager.GetString("SettingsStartupTaskPriorityTooltip", resourceCulture);
+            }
+        }
+
+        /// <summary>
         ///   Looks up a localized string similar to Temperature alert.
         /// </summary>
         public static string SettingsTemperatureAlert {

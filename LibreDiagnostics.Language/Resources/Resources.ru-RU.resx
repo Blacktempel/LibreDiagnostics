@@ -492,6 +492,21 @@
   <data name="SettingsRunAtStartupTooltip" xml:space="preserve">
     <value>Запускает приложение вместе с системой после первоначального входа в учётную запись.</value>
   </data>
+  <data name="SettingsStartupTaskPriority" xml:space="preserve">
+    <value>Приоритет автозапуска</value>
+  </data>
+  <data name="SettingsStartupTaskPriorityHigh" xml:space="preserve">
+    <value>Высокий</value>
+  </data>
+  <data name="SettingsStartupTaskPriorityLow" xml:space="preserve">
+    <value>Низкий</value>
+  </data>
+  <data name="SettingsStartupTaskPriorityNormal" xml:space="preserve">
+    <value>Обычный</value>
+  </data>
+  <data name="SettingsStartupTaskPriorityTooltip" xml:space="preserve">
+    <value>Приоритет процессора при следующем запуске LibreDiagnostics через задачу автозапуска Windows.</value>
+  </data>
   <data name="SettingsScreen" xml:space="preserve">
     <value>Экран</value>
   </data>

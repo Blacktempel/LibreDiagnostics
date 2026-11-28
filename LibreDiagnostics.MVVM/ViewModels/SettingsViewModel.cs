@@ -76,6 +76,21 @@ namespace LibreDiagnostics.MVVM.ViewModels
             set { SetField(ref _TextAlignmentSelected, value); Settings.TextAlignment = _TextAlignmentSelected.Value; }
         }
 
+        public List<TextValuePair<StartupTaskPriority>> StartupTaskPriorityList { get; private set; }
+
+        TextValuePair<StartupTaskPriority> _StartupTaskPrioritySelected;
+        public TextValuePair<StartupTaskPriority> StartupTaskPrioritySelected
+        {
+            get { return _StartupTaskPrioritySelected; }
+            set
+            {
+                if (SetField(ref _StartupTaskPrioritySelected, value) && value != null)
+                {
+                    Settings.StartupTaskPriority = value.Value;
+                }
+            }
+        }
+
         public List<CultureItem> LanguageList { get; set; }
 
         CultureItem _LanguageSelected;
@@ -263,6 +278,15 @@ namespace LibreDiagnostics.MVVM.ViewModels
             };
 
             TextAlignmentSelected = TextAlignmentList.FirstOrDefault(tvp => tvp.Value == Settings.TextAlignment);
+
+            StartupTaskPriorityList = new()
+            {
+                new TextValuePair<StartupTaskPriority>() { Text = Resources.SettingsStartupTaskPriorityLow   , Value = StartupTaskPriority.Low    },
+                new TextValuePair<StartupTaskPriority>() { Text = Resources.SettingsStartupTaskPriorityNormal, Value = StartupTaskPriority.Normal },
+                new TextValuePair<StartupTaskPriority>() { Text = Resources.SettingsStartupTaskPriorityHigh  , Value = StartupTaskPriority.High   },
+            };
+
+            StartupTaskPrioritySelected = StartupTaskPriorityList.FirstOrDefault(tvp => tvp.Value == Settings.StartupTaskPriority);
 
             LanguageList = Culture.GetAll();
             LanguageSelected = LanguageList.FirstOrDefault(ci => ci.Value == Settings.Language);

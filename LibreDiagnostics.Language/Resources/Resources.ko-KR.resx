@@ -492,6 +492,21 @@
   <data name="SettingsRunAtStartupTooltip" xml:space="preserve">
     <value>처음 로그인한 후 시스템과 함께 애플리케이션을 시작합니다.</value>
   </data>
+  <data name="SettingsStartupTaskPriority" xml:space="preserve">
+    <value>자동 시작 우선순위</value>
+  </data>
+  <data name="SettingsStartupTaskPriorityHigh" xml:space="preserve">
+    <value>높음</value>
+  </data>
+  <data name="SettingsStartupTaskPriorityLow" xml:space="preserve">
+    <value>낮음</value>
+  </data>
+  <data name="SettingsStartupTaskPriorityNormal" xml:space="preserve">
+    <value>보통</value>
+  </data>
+  <data name="SettingsStartupTaskPriorityTooltip" xml:space="preserve">
+    <value>다음에 Windows 시작 작업으로 LibreDiagnostics를 실행할 때 적용되는 CPU 우선순위입니다.</value>
+  </data>
   <data name="SettingsScreen" xml:space="preserve">
     <value>화면</value>
   </data>

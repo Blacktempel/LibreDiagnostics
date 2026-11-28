@@ -492,6 +492,21 @@
   <data name="SettingsRunAtStartupTooltip" xml:space="preserve">
     <value>Startar programmet med systemet efter att du har loggat in.</value>
   </data>
+  <data name="SettingsStartupTaskPriority" xml:space="preserve">
+    <value>Prioritet vid start</value>
+  </data>
+  <data name="SettingsStartupTaskPriorityHigh" xml:space="preserve">
+    <value>Hög</value>
+  </data>
+  <data name="SettingsStartupTaskPriorityLow" xml:space="preserve">
+    <value>Låg</value>
+  </data>
+  <data name="SettingsStartupTaskPriorityNormal" xml:space="preserve">
+    <value>Normal</value>
+  </data>
+  <data name="SettingsStartupTaskPriorityTooltip" xml:space="preserve">
+    <value>CPU-prioritet nästa gång LibreDiagnostics startas av startaktiviteten i Windows.</value>
+  </data>
   <data name="SettingsScreen" xml:space="preserve">
     <value>Skärm</value>
   </data>

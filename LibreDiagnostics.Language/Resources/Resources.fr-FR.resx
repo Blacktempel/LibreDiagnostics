@@ -492,6 +492,21 @@
   <data name="SettingsRunAtStartupTooltip" xml:space="preserve">
     <value>Lance l’application avec le système après votre première connexion.</value>
   </data>
+  <data name="SettingsStartupTaskPriority" xml:space="preserve">
+    <value>Priorité au démarrage</value>
+  </data>
+  <data name="SettingsStartupTaskPriorityHigh" xml:space="preserve">
+    <value>Haute</value>
+  </data>
+  <data name="SettingsStartupTaskPriorityLow" xml:space="preserve">
+    <value>Basse</value>
+  </data>
+  <data name="SettingsStartupTaskPriorityNormal" xml:space="preserve">
+    <value>Normale</value>
+  </data>
+  <data name="SettingsStartupTaskPriorityTooltip" xml:space="preserve">
+    <value>Priorité du processeur au prochain lancement de LibreDiagnostics par la tâche de démarrage de Windows.</value>
+  </data>
   <data name="SettingsScreen" xml:space="preserve">
     <value>Écran</value>
   </data>

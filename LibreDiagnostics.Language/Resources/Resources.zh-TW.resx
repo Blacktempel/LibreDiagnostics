@@ -492,6 +492,21 @@
   <data name="SettingsRunAtStartupTooltip" xml:space="preserve">
     <value>系統啟動後, 在首次登入後啟動應用程式。</value>
   </data>
+  <data name="SettingsStartupTaskPriority" xml:space="preserve">
+    <value>自動啟動優先順序</value>
+  </data>
+  <data name="SettingsStartupTaskPriorityHigh" xml:space="preserve">
+    <value>高</value>
+  </data>
+  <data name="SettingsStartupTaskPriorityLow" xml:space="preserve">
+    <value>低</value>
+  </data>
+  <data name="SettingsStartupTaskPriorityNormal" xml:space="preserve">
+    <value>一般</value>
+  </data>
+  <data name="SettingsStartupTaskPriorityTooltip" xml:space="preserve">
+    <value>下次透過 Windows 啟動工作執行 LibreDiagnostics 時的 CPU 優先順序。</value>
+  </data>
   <data name="SettingsScreen" xml:space="preserve">
     <value>螢幕</value>
   </data>

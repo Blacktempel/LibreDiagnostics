@@ -11,12 +11,15 @@
 
 using Microsoft.Win32.TaskScheduler;
 using System.Diagnostics;
+using ScheduledTask = Microsoft.Win32.TaskScheduler.Task;
 
 namespace LibreDiagnostics.Tasks.Platform.Windows
 {
     public class WindowsStartup
     {
         #region Fields
+
+        const string StartupTaskPath = @"\" + Constants.TASKNAME_WINDOWSSTARTUP;
 
         static readonly string ProcessPath = Environment.ProcessPath;
 
@@ -27,43 +30,44 @@ namespace LibreDiagnostics.Tasks.Platform.Windows
         public static bool StartupTaskExists()
         {
             using (var taskService = new TaskService())
+            using (var task = taskService.GetTask(StartupTaskPath))
             {
-                var task = taskService.FindTask(Constants.TASKNAME_WINDOWSSTARTUP);
-
-                if (task == null)
-                {
-                    return false;
-                }
-
-                var action = task.Definition.Actions.OfType<ExecAction>().FirstOrDefault();
-
-                if (action == null || action.Path != ProcessPath)
-                {
-                    return false;
-                }
-
-                return true;
+                return IsStartupTask(task, ProcessPath);
             }
         }
 
-        public static void EnableStartupTask(string exePath = null)
+        public static void EnableStartupTask(string exePath = null, ProcessPriorityClass priority = ProcessPriorityClass.BelowNormal)
         {
             try
             {
-                var workingDirectory = Path.GetDirectoryName(exePath ?? ProcessPath);
+                exePath ??= ProcessPath;
 
                 using (var taskService = new TaskService())
+                using (var task = taskService.GetTask(StartupTaskPath))
                 {
-                    TaskDefinition def = taskService.NewTask();
+                    if (IsStartupTask(task, exePath))
+                    {
+                        var settings = task.Definition.Settings;
+                        if (settings.Priority != priority)
+                        {
+                            settings.Priority = priority;
+                            task.RegisterChanges();
+                        }
+
+                        return;
+                    }
+
+                    using TaskDefinition def = taskService.NewTask();
                     def.Triggers.Add(new LogonTrigger() { Enabled = true });
-                    def.Actions.Add(new ExecAction(exePath ?? ProcessPath, null, workingDirectory));
+                    def.Actions.Add(new ExecAction(exePath, null, Path.GetDirectoryName(exePath)));
                     def.Principal.RunLevel = TaskRunLevel.Highest;
 
                     def.Settings.DisallowStartIfOnBatteries = false;
                     def.Settings.StopIfGoingOnBatteries = false;
                     def.Settings.ExecutionTimeLimit = TimeSpan.Zero;
+                    def.Settings.Priority = priority;
 
-                    taskService.RootFolder.RegisterTaskDefinition(Constants.TASKNAME_WINDOWSSTARTUP, def);
+                    using var registeredTask = taskService.RootFolder.RegisterTaskDefinition(Constants.TASKNAME_WINDOWSSTARTUP, def);
                 }
             }
             catch (Exception e)
@@ -82,6 +86,16 @@ namespace LibreDiagnostics.Tasks.Platform.Windows
             {
                 taskService.RootFolder.DeleteTask(Constants.TASKNAME_WINDOWSSTARTUP, false);
             }
+        }
+
+        #endregion
+
+        #region Private
+
+        static bool IsStartupTask(ScheduledTask task, string exePath)
+        {
+            var action = task?.Definition.Actions.OfType<ExecAction>().FirstOrDefault();
+            return action != null && string.Equals(action.Path, exePath, StringComparison.OrdinalIgnoreCase);
         }
 
         #endregion

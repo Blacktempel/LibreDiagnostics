@@ -492,6 +492,21 @@
   <data name="SettingsRunAtStartupTooltip" xml:space="preserve">
     <value>初回ログイン後、システム起動時にアプリケーションを開始します。</value>
   </data>
+  <data name="SettingsStartupTaskPriority" xml:space="preserve">
+    <value>自動起動時の優先度</value>
+  </data>
+  <data name="SettingsStartupTaskPriorityHigh" xml:space="preserve">
+    <value>高</value>
+  </data>
+  <data name="SettingsStartupTaskPriorityLow" xml:space="preserve">
+    <value>低</value>
+  </data>
+  <data name="SettingsStartupTaskPriorityNormal" xml:space="preserve">
+    <value>通常</value>
+  </data>
+  <data name="SettingsStartupTaskPriorityTooltip" xml:space="preserve">
+    <value>次に Windows のスタートアップ タスクから LibreDiagnostics が起動するときの CPU 優先度です。</value>
+  </data>
   <data name="SettingsScreen" xml:space="preserve">
     <value>画面</value>
   </data>

@@ -492,6 +492,21 @@
   <data name="SettingsRunAtStartupTooltip" xml:space="preserve">
     <value>Käynnistää sovelluksen järjestelmän mukana ensimmäisen kirjautumisen jälkeen.</value>
   </data>
+  <data name="SettingsStartupTaskPriority" xml:space="preserve">
+    <value>Käynnistysprioriteetti</value>
+  </data>
+  <data name="SettingsStartupTaskPriorityHigh" xml:space="preserve">
+    <value>Korkea</value>
+  </data>
+  <data name="SettingsStartupTaskPriorityLow" xml:space="preserve">
+    <value>Matala</value>
+  </data>
+  <data name="SettingsStartupTaskPriorityNormal" xml:space="preserve">
+    <value>Normaali</value>
+  </data>
+  <data name="SettingsStartupTaskPriorityTooltip" xml:space="preserve">
+    <value>Suorittimen prioriteetti, kun LibreDiagnostics seuraavan kerran käynnistyy Windowsin käynnistystehtävän kautta.</value>
+  </data>
   <data name="SettingsScreen" xml:space="preserve">
     <value>Näyttö</value>
   </data>

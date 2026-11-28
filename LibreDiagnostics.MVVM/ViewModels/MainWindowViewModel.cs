@@ -10,6 +10,7 @@
 using BlackSharp.MVVM.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using LibreDiagnostics.Models.Configuration;
+using LibreDiagnostics.Models.Enums;
 using LibreDiagnostics.Models.Globals;
 using LibreDiagnostics.Models.Hardware;
 using LibreDiagnostics.Models.Interfaces;
@@ -206,19 +207,23 @@ namespace LibreDiagnostics.MVVM.ViewModels
 
         void ApplySettings(object sender, SettingsChangedEventArgs e)
         {
-            if (OS.IsWindows())
+            //Do not modify startup task while debugging
+            if (OS.IsWindows() && !Debugger.IsAttached)
             {
-                //Do not modify startup task while debugging
-                if (!Debugger.IsAttached)
+                if (e.NewSettings.StartWithSystem)
                 {
-                    if (Global.Settings.StartWithSystem && !WindowsStartup.StartupTaskExists())
+                    var priority = e.NewSettings.StartupTaskPriority switch
                     {
-                        WindowsStartup.EnableStartupTask();
-                    }
-                    else if (!Global.Settings.StartWithSystem && WindowsStartup.StartupTaskExists())
-                    {
-                        WindowsStartup.DisableStartupTask();
-                    }
+                        StartupTaskPriority.Normal => ProcessPriorityClass.Normal,
+                        StartupTaskPriority.High   => ProcessPriorityClass.AboveNormal,
+                        _                          => ProcessPriorityClass.BelowNormal,
+                    };
+
+                    WindowsStartup.EnableStartupTask(null, priority);
+                }
+                else if (WindowsStartup.StartupTaskExists())
+                {
+                    WindowsStartup.DisableStartupTask();
                 }
             }
 

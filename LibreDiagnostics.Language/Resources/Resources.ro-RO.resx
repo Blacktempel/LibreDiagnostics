@@ -492,6 +492,21 @@
   <data name="SettingsRunAtStartupTooltip" xml:space="preserve">
     <value>Pornește aplicația odată cu sistemul după autentificarea inițială.</value>
   </data>
+  <data name="SettingsStartupTaskPriority" xml:space="preserve">
+    <value>Prioritate la pornire</value>
+  </data>
+  <data name="SettingsStartupTaskPriorityHigh" xml:space="preserve">
+    <value>Ridicată</value>
+  </data>
+  <data name="SettingsStartupTaskPriorityLow" xml:space="preserve">
+    <value>Scăzută</value>
+  </data>
+  <data name="SettingsStartupTaskPriorityNormal" xml:space="preserve">
+    <value>Normală</value>
+  </data>
+  <data name="SettingsStartupTaskPriorityTooltip" xml:space="preserve">
+    <value>Prioritatea procesorului la următoarea lansare a LibreDiagnostics prin sarcina de pornire Windows.</value>
+  </data>
   <data name="SettingsScreen" xml:space="preserve">
     <value>Ecran</value>
   </data>

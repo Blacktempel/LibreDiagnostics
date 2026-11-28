@@ -492,6 +492,21 @@
   <data name="SettingsRunAtStartupTooltip" xml:space="preserve">
     <value>Spustí aplikaci se systémem po prvním přihlášení.</value>
   </data>
+  <data name="SettingsStartupTaskPriority" xml:space="preserve">
+    <value>Priorita při spuštění</value>
+  </data>
+  <data name="SettingsStartupTaskPriorityHigh" xml:space="preserve">
+    <value>Vysoká</value>
+  </data>
+  <data name="SettingsStartupTaskPriorityLow" xml:space="preserve">
+    <value>Nízká</value>
+  </data>
+  <data name="SettingsStartupTaskPriorityNormal" xml:space="preserve">
+    <value>Normální</value>
+  </data>
+  <data name="SettingsStartupTaskPriorityTooltip" xml:space="preserve">
+    <value>Priorita procesoru při příštím spuštění LibreDiagnostics prostřednictvím úlohy systému Windows.</value>
+  </data>
   <data name="SettingsScreen" xml:space="preserve">
     <value>Obrazovka</value>
   </data>

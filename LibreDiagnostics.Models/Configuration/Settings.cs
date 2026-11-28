@@ -104,6 +104,15 @@ namespace LibreDiagnostics.Models.Configuration
             set { SetField(ref _StartWithSystem, value); }
         }
 
+        StartupTaskPriority _StartupTaskPriority = StartupTaskPriority.Low;
+        [JsonProperty]
+        [JsonConverter(typeof(StringEnumConverter))]
+        public StartupTaskPriority StartupTaskPriority
+        {
+            get { return _StartupTaskPriority; }
+            set { SetField(ref _StartupTaskPriority, value); }
+        }
+
         bool _AutoUpdate = true;
         [JsonProperty]
         public bool AutoUpdate

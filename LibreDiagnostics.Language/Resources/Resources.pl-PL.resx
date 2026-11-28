@@ -492,6 +492,21 @@
   <data name="SettingsRunAtStartupTooltip" xml:space="preserve">
     <value>Uruchamia aplikację wraz z systemem po pierwszym zalogowaniu.</value>
   </data>
+  <data name="SettingsStartupTaskPriority" xml:space="preserve">
+    <value>Priorytet autostartu</value>
+  </data>
+  <data name="SettingsStartupTaskPriorityHigh" xml:space="preserve">
+    <value>Wysoki</value>
+  </data>
+  <data name="SettingsStartupTaskPriorityLow" xml:space="preserve">
+    <value>Niski</value>
+  </data>
+  <data name="SettingsStartupTaskPriorityNormal" xml:space="preserve">
+    <value>Normalny</value>
+  </data>
+  <data name="SettingsStartupTaskPriorityTooltip" xml:space="preserve">
+    <value>Priorytet procesora przy następnym uruchomieniu LibreDiagnostics przez zadanie startowe systemu Windows.</value>
+  </data>
   <data name="SettingsScreen" xml:space="preserve">
     <value>Ekran</value>
   </data>
