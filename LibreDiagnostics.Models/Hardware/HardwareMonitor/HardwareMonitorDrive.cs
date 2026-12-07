@@ -231,19 +231,19 @@ namespace LibreDiagnostics.Models.Hardware.HardwareMonitor
 
             //Drive Read
             {
-                var readActivity = Hardware.Sensors.Where(s => s.SensorType == SensorType.Load && s.Index == 51).FirstOrDefault();
-                if (readActivity != null)
+                var readRate = Hardware.Sensors.Where(s => s.SensorType == SensorType.Throughput && s.Index == 54).FirstOrDefault();
+                if (readRate != null)
                 {
-                    hardwareMetricList.Add(new MetricBoardItem(readActivity, HardwareMetricKey.DriveRead, DataType.MegaBytePerSecond));
+                    hardwareMetricList.Add(new MetricBoardItem(readRate, HardwareMetricKey.DriveRead, DataType.MegaBytePerSecond));
                 }
             }
 
             //Drive Write
             {
-                var writeActivity = Hardware.Sensors.Where(s => s.SensorType == SensorType.Load && s.Index == 52).FirstOrDefault();
-                if (writeActivity != null)
+                var writeRate = Hardware.Sensors.Where(s => s.SensorType == SensorType.Throughput && s.Index == 55).FirstOrDefault();
+                if (writeRate != null)
                 {
-                    hardwareMetricList.Add(new MetricBoardItem(writeActivity, HardwareMetricKey.DriveWrite, DataType.MegaBytePerSecond));
+                    hardwareMetricList.Add(new MetricBoardItem(writeRate, HardwareMetricKey.DriveWrite, DataType.MegaBytePerSecond));
                 }
             }
 
