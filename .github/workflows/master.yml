@@ -1,10 +1,40 @@
-name: Build master
+﻿name: Build master
 
 on:
   push:
     branches: [ "master" ]
   pull_request:
     branches: [ "master" ]
+  workflow_dispatch:
+    inputs:
+      upload_artifacts:
+        description: Create and upload build artifacts
+        type: boolean
+        default: false
+  workflow_call:
+    inputs:
+      upload_artifacts:
+        description: Create and upload build artifacts
+        type: boolean
+        default: false
+      windows_only:
+        description: Build only the Windows package
+        type: boolean
+        default: false
+    outputs:
+      version:
+        description: LibreDiagnostics package version
+        value: ${{ jobs.build.outputs.version }}
+      archive_name:
+        description: Uploaded package filename
+        value: ${{ jobs.build.outputs.archive_name }}
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: 'true'
+  DOTNET_CLI_TELEMETRY_OPTOUT: 'true'
 
 jobs:
 
@@ -12,63 +42,109 @@ jobs:
 
     runs-on: ${{ matrix.os }}
 
+    outputs:
+      version: ${{ steps.package.outputs.version }}
+      archive_name: ${{ steps.package.outputs.archive_name }}
+
     strategy:
       matrix:
-        os: [windows-latest, ubuntu-latest]
-
-    env:
-      Solution_Name: LibreDiagnostics.sln
+        os: ${{ fromJSON(inputs.windows_only && '["windows-latest"]' || '["windows-latest", "ubuntu-latest"]') }}
 
     steps:
     - name: Checkout
-      uses: actions/checkout@v5
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
         fetch-depth: 0
+        persist-credentials: false
 
-    - name: Setup MSBuild on Windows
-      if: runner.os == 'Windows'
-      uses: microsoft/setup-msbuild@v3
+    - name: Install .NET SDK 10
+      uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
       with:
-        msbuild-architecture: x64
+        dotnet-version: 10.0.x
 
-    - name: Install .NET Core 8
-      uses: actions/setup-dotnet@v5
-      with:
-        dotnet-version: 8.0.x
-
-#    - name: Install .NET Core 10
-#      uses: actions/setup-dotnet@v5
-#      with:
-#        dotnet-version: 10.0.x
-
-    - name: NuGet restore Windows
-      if: runner.os == 'Windows'
-      run: nuget restore $env:Solution_Name
-
-    - name: Dotnet restore Linux
-      if: runner.os == 'Linux'
+    - name: Restore dependencies
       run: dotnet restore
 
-    # Create the app package by building and packaging the Windows Application Packaging project
-    - name: Build Windows Release
-      if: runner.os == 'Windows'
-      run: msbuild $env:Solution_Name /p:Configuration=Release /p:Platform="Any CPU" -m
-
-    - name: Build Linux Release
-      if: runner.os == 'Linux'
+    - name: Build Release
       run: dotnet build --configuration Release --no-restore
 
     - name: Run Unit Tests
       run: dotnet test
 
-#    - name: Publish net8
-#      uses: actions/upload-artifact@v6
-#      with:
-#        name: BlackSharp-net8
-#        path: bin/Release/net8
+    - name: Create build package
+      if: github.event_name == 'workflow_dispatch' && inputs.upload_artifacts
+      id: package
+      shell: pwsh
+      run: |
+        $PSNativeCommandUseErrorActionPreference = $true
 
-#    - name: Publish net10
-#      uses: actions/upload-artifact@v6
-#      with:
-#        name: BlackSharp-net10
-#        path: bin/Release/net10
+        $versionFile = 'Versions/LIBRE_DIAGNOSTICS.VERSION'
+        $version = (Get-Content -LiteralPath $versionFile -Raw).Trim()
+        if ($version -notmatch '^[0-9]+\.[0-9]+\.[0-9]+$') {
+          throw "The version '$version' in '$versionFile' must have three numeric parts."
+        }
+
+        $packageDirectory = Join-Path $env:RUNNER_TEMP 'LibreDiagnostics-build'
+        $applicationDirectory = Join-Path $packageDirectory 'app'
+        $updaterDirectory = Join-Path $packageDirectory 'updater'
+        $extension = if ($IsWindows) { '.exe' } else { '' }
+        $publishArguments = @(
+          '--configuration', 'Release'
+          '--no-restore'
+          '--self-contained', 'false'
+          '-p:DebugType=None'
+          '-p:DebugSymbols=false'
+        )
+
+        dotnet publish LibreDiagnostics/LibreDiagnostics.csproj @publishArguments --output $applicationDirectory
+        dotnet publish LibreDiagnostics.Updater/LibreDiagnostics.Updater.csproj @publishArguments --output $updaterDirectory
+
+        $applicationPath = Join-Path $applicationDirectory "LibreDiagnostics$extension"
+        if (-not (Test-Path -LiteralPath $applicationPath -PathType Leaf)) {
+          throw 'The application executable is missing from the publish output.'
+        }
+
+        $updaterPath = Join-Path $updaterDirectory "LibreDiagnostics.Updater$extension"
+        $updaterFiles = @(Get-ChildItem -LiteralPath $updaterDirectory -File -Recurse -Force |
+          Where-Object Extension -ne '.pdb')
+        if ($updaterFiles.Count -ne 1 -or -not (Test-Path -LiteralPath $updaterPath -PathType Leaf)) {
+          throw 'Expected a single-file updater in the publish output.'
+        }
+
+        Get-ChildItem -LiteralPath $applicationDirectory -File -Recurse -Filter '*.pdb' |
+          ForEach-Object { Remove-Item -LiteralPath $_.FullName }
+        Copy-Item -LiteralPath $updaterPath, 'LICENSE', 'NOTICE' -Destination $applicationDirectory
+
+        $architecture = $env:RUNNER_ARCH.ToLowerInvariant()
+        if ($IsWindows) {
+          $archivePath = Join-Path $packageDirectory "LibreDiagnostics-windows-$architecture.7z"
+          $sevenZip = Join-Path $env:ProgramFiles '7-Zip/7z.exe'
+          Push-Location $applicationDirectory
+          try {
+            # Keep the dictionary within the updater's SharpCompress limit.
+            & $sevenZip a -t7z -mx=9 '-m0=LZMA2:d=32m' $archivePath '*'
+          }
+          finally {
+            Pop-Location
+          }
+          & $sevenZip t $archivePath
+        }
+        else {
+          $archivePath = Join-Path $packageDirectory "LibreDiagnostics-linux-$architecture.tar.gz"
+          tar -czf $archivePath -C $applicationDirectory .
+          tar -tzf $archivePath | Out-Null
+        }
+
+        @(
+          "archive=$archivePath"
+          "archive_name=$(Split-Path -Leaf $archivePath)"
+          "version=$version"
+        ) | Add-Content -LiteralPath $env:GITHUB_OUTPUT -Encoding utf8
+
+    - name: Upload build package
+      if: github.event_name == 'workflow_dispatch' && inputs.upload_artifacts
+      uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+      with:
+        path: ${{ steps.package.outputs.archive }}
+        if-no-files-found: error
+        archive: false
