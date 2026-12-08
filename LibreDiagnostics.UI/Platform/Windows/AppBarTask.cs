@@ -125,9 +125,16 @@ namespace LibreDiagnostics.UI.Platform.Windows
 
             _IsResizing = true;
 
+            var hwnd = _Window.TryGetPlatformHandle()?.Handle ?? IntPtr.Zero;
+
+            User32.SetWindowPos(hwnd, IntPtr.Zero, data.rc.Left, data.rc.Top, data.rc.Width, data.rc.Height,
+                                User32.SWP_NOZORDER | User32.SWP_NOACTIVATE);
+
+            var windowScaling = _Window.RenderScaling;
+
             _Window.Position = new(data.rc.Left, data.rc.Top);
-            _Window.Height   = data.rc.Height == 0 ? 0 : data.rc.Height / renderScaling;
-            _Window.Width    = data.rc.Width  == 0 ? 0 : data.rc.Width  / renderScaling;
+            _Window.Height   = data.rc.Height == 0 ? 0 : data.rc.Height / windowScaling;
+            _Window.Width    = data.rc.Width  == 0 ? 0 : data.rc.Width  / windowScaling;
 
             _IsResizing = false;
         }

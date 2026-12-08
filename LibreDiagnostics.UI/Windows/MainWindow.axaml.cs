@@ -23,6 +23,7 @@ using LibreDiagnostics.MVVM.Utilities;
 using LibreDiagnostics.MVVM.ViewModels;
 using LibreDiagnostics.UI.Platform;
 using LibreDiagnostics.UI.Platform.Windows;
+using LibreDiagnostics.UI.Platform.Windows.Interop;
 using System.Windows.Input;
 
 using OS = BlackSharp.Core.Platform.OperatingSystem;
@@ -173,6 +174,16 @@ namespace LibreDiagnostics.UI.Windows
 
             double height = Math.Max(desiredHeight, MaxHeight);
             Height = height;
+
+            if (OS.IsWindows())
+            {
+                var hwnd = TryGetPlatformHandle()?.Handle ?? IntPtr.Zero;
+
+                User32.SetWindowPos(hwnd, IntPtr.Zero, 0, 0,
+                                    (int)Math.Round(width  * scaling),
+                                    (int)Math.Round(height * scaling),
+                                    User32.SWP_NOMOVE | User32.SWP_NOZORDER | User32.SWP_NOACTIVATE);
+            }
 
             Position = new((int)(x * scaling), (int)(y * scaling));
         }
