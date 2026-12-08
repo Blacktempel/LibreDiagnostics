@@ -7,6 +7,7 @@
 *
 */
 
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using LibreDiagnostics.UI.Platform.Windows.Interop;
@@ -17,6 +18,36 @@ namespace LibreDiagnostics.UI.Platform.Windows
     internal static class WindowStyleHandler
     {
         #region Public
+
+        public static bool TrySetWindowBounds(Window window, PixelRect bounds, bool resizeBeforeMove = false)
+        {
+            if (!OS.IsWindows() || window.TryGetPlatformHandle()?.Handle is not { } hwnd || hwnd == IntPtr.Zero)
+            {
+                return false;
+            }
+
+            const uint flags = User32.SWP_NOZORDER | User32.SWP_NOACTIVATE;
+
+            if (resizeBeforeMove)
+            {
+                User32.SetWindowPos(hwnd, IntPtr.Zero, 0, 0, bounds.Width, bounds.Height, flags | User32.SWP_NOMOVE);
+            }
+
+            var scaling = window.RenderScaling;
+
+            if (!setBounds())
+            {
+                return false;
+            }
+
+            //WM_DPICHANGED can resize the window as it moves onto the target monitor.
+            return window.RenderScaling == scaling || setBounds();
+
+            bool setBounds()
+            {
+                return User32.SetWindowPos(hwnd, IntPtr.Zero, bounds.X, bounds.Y, bounds.Width, bounds.Height, flags);
+            }
+        }
 
         public static void SetClickThrough(Window window, bool set)
         {

@@ -80,7 +80,7 @@ namespace LibreDiagnostics.UI.Platform.Windows
         {
             var settings = Global.Settings;
 
-            if (_IsResizing)
+            if (!_IsAppBarRegistered || _IsResizing)
             {
                 return;
             }
@@ -89,12 +89,10 @@ namespace LibreDiagnostics.UI.Platform.Windows
             var renderScaling = screen.Scaling;
             var workArea = screen.Bounds;
 
-            var desiredWidthPx = Math.Round(_Window.Width * renderScaling);
-
             var horizontalOffsetPx = (int)Math.Round(settings.HorizontalOffset * renderScaling);
             var verticalOffsetPx   = (int)Math.Round(settings.VerticalOffset   * renderScaling);
 
-            var width = (int)desiredWidthPx;
+            var width = settings.AppWidth;
 
             PixelRect appBarBounds = default;
 
@@ -121,15 +119,31 @@ namespace LibreDiagnostics.UI.Platform.Windows
                 };
             }, out var data);
 
-            SendAppBarMessage(Shell32.ABM_SETPOS, ref data);
-
             _IsResizing = true;
 
-            _Window.Position = new(data.rc.Left, data.rc.Top);
-            _Window.Height   = data.rc.Height == 0 ? 0 : data.rc.Height / renderScaling;
-            _Window.Width    = data.rc.Width  == 0 ? 0 : data.rc.Width  / renderScaling;
+            try
+            {
+                SendAppBarMessage(Shell32.ABM_SETPOS, ref data);
 
-            _IsResizing = false;
+                var bounds = new PixelRect(data.rc.Left, data.rc.Top, data.rc.Width, data.rc.Height);
+
+                if (!WindowStyleHandler.TrySetWindowBounds(_Window, bounds))
+                {
+                    _Window.Position = new(bounds.X, bounds.Y);
+                }
+
+                var windowScaling = _Window.RenderScaling;
+
+                _Window.MaxWidth  = bounds.Width  / windowScaling;
+                _Window.MaxHeight = bounds.Height / windowScaling;
+
+                _Window.Width  = _Window.MaxWidth;
+                _Window.Height = _Window.MaxHeight;
+            }
+            finally
+            {
+                _IsResizing = false;
+            }
         }
 
         void SendAppBarMessage(int message)

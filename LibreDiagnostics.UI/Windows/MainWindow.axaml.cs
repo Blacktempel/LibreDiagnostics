@@ -1,4 +1,4 @@
-/*
+﻿/*
 * This Source Code Form is subject to the terms of the Mozilla Public
 * License, v. 2.0. If a copy of the MPL was not distributed with this
 * file, You can obtain one at https://mozilla.org/MPL/2.0/.
@@ -174,14 +174,33 @@ namespace LibreDiagnostics.UI.Windows
             double height = Math.Max(desiredHeight, MaxHeight);
             Height = height;
 
-            Position = new((int)(x * scaling), (int)(y * scaling));
+            var position = new PixelPoint((int)(x * scaling), (int)(y * scaling));
+            var windowBounds = new PixelRect(position.X, position.Y, settings.AppWidth, bounds.Height);
+
+            if (WindowStyleHandler.TrySetWindowBounds(this, windowBounds, true))
+            {
+                var windowScaling = RenderScaling;
+
+                MaxWidth  = windowBounds.Width  / windowScaling;
+                MaxHeight = windowBounds.Height / windowScaling;
+
+                Width  = MaxWidth;
+                Height = MaxHeight;
+
+                return;
+            }
+
+            Position = position;
         }
 
         void ApplySettings(object sender, SettingsChangedEventArgs e)
         {
             var settings = Global.Settings;
 
-            SetWindowPosition();
+            if (_AppBarTask == null)
+            {
+                SetWindowPosition();
+            }
 
             WindowStyleHandler.SetClickThrough(this, settings.ClickThrough);
             WindowStyleHandler.SetIsInAltTab  (this, settings.IsInAltTab  );
